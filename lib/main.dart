@@ -71,6 +71,7 @@ import 'presentation/screens/forums/forum_thread_screen.dart';
 import 'domain/models/forum_model.dart';
 import 'domain/models/event_model.dart';
 import 'domain/utils/notificacion_destino.dart';
+import 'domain/utils/avisos_board.dart';
 import 'presentation/screens/eventos/event_purchase_detail_screen.dart';
 
 @pragma('vm:entry-point')
@@ -199,6 +200,7 @@ class _MyAppWrapperState extends State<MyAppWrapper> {
 
     // Escuchar mensajes en primer plano (Foreground)
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      avisarCambioBoard(message.data);
       if (message.notification == null || !mounted) return;
       print('Notificación en primer plano: ${message.notification!.title}');
 
@@ -241,6 +243,7 @@ class _MyAppWrapperState extends State<MyAppWrapper> {
     // Manejar la apertura de la app al presionar una notificación (Segundo plano)
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       print('El usuario abrió la app desde la notificación: ${message.data}');
+      avisarCambioBoard(message.data);
       final esChat = message.data['type']?.toString() == 'chat';
       if (message.notification != null && mounted && !esChat) {
         Provider.of<NotificationProvider>(

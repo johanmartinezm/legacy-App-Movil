@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../data/services/board_formularios_service.dart';
 import '../../../data/services/solo_plus.dart';
 import '../../../domain/providers/auth_provider.dart';
+import '../../../domain/utils/avisos_board.dart';
 import '../../../domain/utils/validacion_formulario_board.dart';
 import '../../../domain/utils/volver_atras.dart';
 import '../../widgets/boton_volver.dart';
@@ -26,7 +27,8 @@ class FormularioBoardScreen extends StatefulWidget {
   State<FormularioBoardScreen> createState() => _FormularioBoardScreenState();
 }
 
-class _FormularioBoardScreenState extends State<FormularioBoardScreen> {
+class _FormularioBoardScreenState extends State<FormularioBoardScreen>
+    with WidgetsBindingObserver {
   late final BoardFormulariosService _servicio =
       widget.servicio ?? BoardFormulariosService();
   final _scroll = ScrollController();
@@ -58,12 +60,43 @@ class _FormularioBoardScreenState extends State<FormularioBoardScreen> {
   void initState() {
     super.initState();
     _cargar();
+    WidgetsBinding.instance.addObserver(this);
+    avisosBoard.addListener(_refrescarEstado);
   }
 
   @override
   void dispose() {
+    avisosBoard.removeListener(_refrescarEstado);
+    WidgetsBinding.instance.removeObserver(this);
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// Al volver a la app —también al tocar una notificación— el comité pudo
+  /// haber decidido mientras tanto.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refrescarEstado();
+  }
+
+  /// Vuelve a pedir el estado del envío, sin pantalla de carga, solo si lo que
+  /// se ve es un estado: a media respuesta recargar borraría lo escrito.
+  Future<void> _refrescarEstado() async {
+    final f = _formulario;
+    if (_cargando || f == null) return;
+    final viendoEstado = _enviado != null || (f.envioActual != null && !_nuevo);
+    if (!viendoEstado) return;
+    try {
+      final nuevo = await _servicio.formulario(_token, widget.clave);
+      if (!mounted) return;
+      setState(() {
+        _formulario = nuevo;
+        // El estado del servidor ya incluye lo recién enviado.
+        _enviado = null;
+      });
+    } catch (_) {
+      // Sin conexión se queda lo que había; el próximo aviso lo reintenta.
+    }
   }
 
   String? get _token => Provider.of<AuthProvider>(context, listen: false).token;

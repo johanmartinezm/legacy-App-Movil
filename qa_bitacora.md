@@ -2,6 +2,22 @@
 
 Entrada de trabajo para validación de App Móvil.
 
+### [2026-12-07]: El estado de un formulario de Legacy Board ya abierto se actualiza solo
+- **Alcance:** `lib/domain/utils/avisos_board.dart` (nuevo), `lib/main.dart` (los avisos `board_envio`,
+  en primer plano o al tocarlos, lo avisan) y
+  `lib/presentation/screens/legacy_board/formulario_board_screen.dart`, que recarga su estado sin
+  pantalla de carga al recibir ese aviso y al volver la app a primer plano, solo si está mostrando un
+  estado (a media respuesta no recarga, para no borrar lo escrito). Visto en la sesión de pruebas del
+  mismo día: tras rechazar la postulación, tocar la notificación abría encima una pantalla con «No
+  aprobada» y, al volver atrás, la de debajo seguía diciendo «Aprobada».
+- **Criterios de QA:** (usuario Legacy+ con una postulación enviada)
+  1. Con «Quiero ser parte» abierto mostrando el estado, el comité cambia la decisión en el panel: al
+     llegar la notificación (app abierta), el estado de la pantalla cambia sin salir de ella.
+  2. Con la app en segundo plano, tocar la notificación y luego volver atrás: la pantalla de debajo
+     muestra el estado nuevo, no el anterior.
+  3. A media respuesta de una solicitud nueva del B, mandar la app a segundo plano y volver: lo escrito
+     sigue ahí.
+
 ### [2026-11-25]: Formularios de Legacy Board: ajustes vistos en el teléfono
 - **Alcance:** `lib/presentation/screens/legacy_board/formulario_board_screen.dart`. Probado en el
   Huawei: el título del formulario se cortaba en la barra («Postulación como conseje…») y, al pulsar

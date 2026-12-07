@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:legacy_app/data/config/config_service.dart';
 import 'package:legacy_app/data/services/board_formularios_service.dart';
 import 'package:legacy_app/domain/providers/auth_provider.dart';
+import 'package:legacy_app/domain/utils/avisos_board.dart';
 import 'package:legacy_app/presentation/screens/legacy_board/formulario_board_screen.dart';
 import 'package:provider/provider.dart';
 
@@ -89,6 +90,46 @@ void main() {
     expect(find.textContaining('Ya enviaste este formulario'), findsOneWidget);
     expect(find.text('Aprobada'), findsOneWidget);
     expect(find.byKey(const Key('board-nombre_completo')), findsNothing);
+  });
+
+  testWidgets('un aviso de Legacy Board refresca el estado ya en pantalla', (tester) async {
+    // Visto en el teléfono el 2026-12-07: tras el rechazo, la pantalla que ya
+    // estaba abierta seguía diciendo «Aprobada».
+    var estado = 'aprobada';
+    await montar(
+      tester,
+      MockClient((_) async => json(
+            formulario(envio: {'id': 'e1', 'formulario': 'A', 'estado': estado, 'creado_en': '2026-11-20T10:00:00Z'}),
+            200,
+          )),
+    );
+    expect(find.text('Aprobada'), findsOneWidget);
+
+    estado = 'rechazada';
+    avisarCambioBoard({'type': 'chat', 'id': 'x'});
+    await tester.pumpAndSettle();
+    expect(find.text('Aprobada'), findsOneWidget, reason: 'un aviso de otro tipo no recarga');
+
+    avisarCambioBoard({'type': 'board_envio', 'id': 'A'});
+    await tester.pumpAndSettle();
+    expect(find.text('Aprobada'), findsNothing);
+    expect(find.text('No aprobada'), findsOneWidget);
+  });
+
+  testWidgets('volver a la app refresca el estado', (tester) async {
+    var estado = 'pendiente';
+    await montar(
+      tester,
+      MockClient((_) async => json(
+            formulario(envio: {'id': 'e1', 'formulario': 'A', 'estado': estado, 'creado_en': '2026-11-20T10:00:00Z'}),
+            200,
+          )),
+    );
+    estado = 'aprobada';
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Aprobada'), findsOneWidget);
   });
 
   testWidgets('de punta a punta: valida cada paso, envía y confirma', (tester) async {
